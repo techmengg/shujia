@@ -10,7 +10,9 @@
 import { unstable_cache } from "next/cache";
 
 
-const API_BASE = "https://api.mangabaka.dev";
+// The old api.mangabaka.dev host was retired and answers every request with
+// an error. Cover images are still served from the .dev image hosts.
+const API_BASE = "https://api.mangabaka.org";
 
 export interface MangaBakaSeries {
   id: number;
@@ -326,7 +328,9 @@ const cachedMangaBakaNewReleases = unstable_cache(
   // hint-word signals, romaji honorific penalty) and dropping entries that
   // have no English title at all so the rail no longer surfaces "Yamenaide,
   // Chayama-kun" / "Saseba naru" / "Gyakusatsu Kigen" placeholders.
-  ["mangabaka-new-releases-12m-v6"],
+  // v7: moved to the api.mangabaka.org host, drop the empty results cached
+  // while the old host was failing.
+  ["mangabaka-new-releases-12m-v7"],
   { revalidate: 30 * 60, tags: ["mangabaka-new-releases"] },
 );
 

@@ -59,7 +59,7 @@ const cachedNewReleases = unstable_cache(
   // v6 — bumped alongside the MB client v6 (English-title filter + wider
   // candidate pool). Cards now link to `/manga/<MU-id>` again, drawing
   // titles from MB's English secondary_titles.
-  ["home-new-releases-v6"],
+  ["home-new-releases-v7"],
   { revalidate: 30 * 60, tags: ["home-new-releases"] },
 );
 
