@@ -36,7 +36,7 @@ export const getTrendingByLanguage = unstable_cache(
 
 export const getTrending = unstable_cache(
   async (limit?: number): Promise<MangaSummary[]> => service.getTrending(limit),
-  ["mangaupdates-trending-combined-sfw-v1"],
+  ["mangaupdates-trending-combined-sfw-v2"],
   { revalidate: 1800, tags: ["mangaupdates-trending"] },
 );
 

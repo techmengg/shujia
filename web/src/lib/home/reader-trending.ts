@@ -84,7 +84,7 @@ const cachedReaderTrending = unstable_cache(
   // v6 — bumped after widening the upstream candidate pool (Reddit 80
   // posts × MU resolution 4×limit) so the home rail consistently lands
   // its 20-item target after filter attrition.
-  ["home-discussion-trending-v6"],
+  ["home-discussion-trending-v7"],
   { revalidate: 30 * 60, tags: ["home-discussion-trending"] },
 );
 
