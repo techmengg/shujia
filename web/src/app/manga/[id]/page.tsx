@@ -19,6 +19,7 @@ import {
 } from "@/lib/manga";
 import { getTitleOverride } from "@/lib/manga/title-override";
 import { recordMangaPageView } from "@/lib/manga/page-view";
+import { getReviewStats } from "@/lib/manga/review-stats";
 
 interface MangaPageProps {
   params: Promise<{
@@ -312,20 +313,14 @@ export default async function MangaPage({ params }: MangaPageProps) {
           select: { rating: true, body: true, hasSpoilers: true },
         }).catch(() => null)
       : Promise.resolve(null),
-    // Aggregate community ratings from the Review table (canonical source post-migration).
-    prisma.review
-      .aggregate({
-        where: { provider, mangaId },
-        _avg: { rating: true },
-        _count: { rating: true },
-      })
-      .catch(() => null),
+    // Community ratings come from one shared cached read, not a query per view.
+    getReviewStats(provider, mangaId).catch(() => null),
   ]);
 
-  const shujiaCount = shujiaAggregate?._count.rating ?? 0;
+  const shujiaCount = shujiaAggregate?.count ?? 0;
   const shujiaAverageOnFive =
-    shujiaAggregate && shujiaAggregate._avg.rating !== null
-      ? shujiaAggregate._avg.rating / 2
+    shujiaAggregate && shujiaAggregate.average !== null
+      ? shujiaAggregate.average / 2
       : null;
 
   const tags = manga.tagsDetailed.length
