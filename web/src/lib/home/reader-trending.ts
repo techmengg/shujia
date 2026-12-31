@@ -3,6 +3,8 @@ import { unstable_cache } from "next/cache";
 import { resolveTitleToMu } from "@/lib/manga/title-resolver";
 import { getRedditMangaDiscussions } from "@/lib/reddit/manga-discussions";
 import type { MangaSummary } from "@/lib/manga/types";
+import { resolveBakaToMu } from "@/lib/home/new-releases";
+import { getMangaBakaPopularNew } from "@/lib/mangabaka/client";
 import { getTrending } from "@/lib/mangaupdates/service-cached";
 
 /**
@@ -26,6 +28,31 @@ const TRENDING_LIMIT = 20;
 // see in a "Trending" rail.
 const MIN_RATING_VOTES = 50;
 
+/**
+ * Used when Reddit gives us nothing. First choice is the most popular
+ * series that started in the last 12 months (MangaBaka), which is the
+ * closest free signal to "what readers are picking up now". MU's weekly
+ * ranking is the last resort.
+ */
+async function fallbackTrending(): Promise<MangaSummary[]> {
+  try {
+    const popularNew = await resolveBakaToMu(
+      await getMangaBakaPopularNew(),
+      TRENDING_LIMIT,
+    );
+    // ponytail: half a rail is the bar for trusting this source on a given
+    // refresh; below that MU fills the rail instead of mixing the two.
+    if (popularNew.length >= TRENDING_LIMIT / 2) return popularNew;
+  } catch {
+    // fall through to MU
+  }
+  try {
+    return await getTrending(TRENDING_LIMIT);
+  } catch {
+    return [];
+  }
+}
+
 async function fetchDiscussionTrending(): Promise<MangaSummary[]> {
   let discussions: Awaited<ReturnType<typeof getRedditMangaDiscussions>> = [];
   try {
@@ -34,13 +61,7 @@ async function fetchDiscussionTrending(): Promise<MangaSummary[]> {
     discussions = [];
   }
 
-  if (!discussions.length) {
-    try {
-      return await getTrending(TRENDING_LIMIT);
-    } catch {
-      return [];
-    }
-  }
+  if (!discussions.length) return fallbackTrending();
 
   // Resolve each Reddit-extracted title to a MU summary. searchSeries
   // is cached at the MU client layer so resolution is cheap on repeat.
@@ -68,13 +89,7 @@ async function fetchDiscussionTrending(): Promise<MangaSummary[]> {
     if (out.length >= TRENDING_LIMIT) break;
   }
 
-  if (!out.length) {
-    try {
-      return await getTrending(TRENDING_LIMIT);
-    } catch {
-      return [];
-    }
-  }
+  if (!out.length) return fallbackTrending();
 
   return out;
 }
@@ -84,7 +99,7 @@ const cachedReaderTrending = unstable_cache(
   // v6 — bumped after widening the upstream candidate pool (Reddit 80
   // posts × MU resolution 4×limit) so the home rail consistently lands
   // its 20-item target after filter attrition.
-  ["home-discussion-trending-v7"],
+  ["home-discussion-trending-v9"],
   { revalidate: 30 * 60, tags: ["home-discussion-trending"] },
 );
 
