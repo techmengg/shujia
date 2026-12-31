@@ -51,14 +51,15 @@ pnpm exec prisma migrate dev --name <n>  # new migration
 
 ## workflow (issues, commits, PRs)
 
-**Read `CONTRIBUTING.md` before the first commit of a session and follow it exactly.** It is the single source for issue, branch, commit and PR format. On top of it, for agents:
+**Read `CONTRIBUTING.md` before the first commit of a session and follow it exactly.** It is the single source for issue, branch, commit and PR format. The formats are defaults, not a gate; proof is the hard requirement. On top of it, for agents:
 
 1. **Issue, then branch.** Every piece of work has a GitHub issue (create one from the template shape if none exists) and lives on a branch `<issue-number>-<slug>` cut from fresh `origin/main`. Never commit to `main`.
 2. **Checks before every commit**, from `web/`: `pnpm exec eslint src`, `pnpm typecheck`, and `pnpm exec next build` when anything beyond docs changed. If one fails, stop and fix. Scan `vercel.json` and `scripts/build.sh` if config changed.
 3. **Commit as work lands**, atomically, staging only the relevant files (not `-A`). **No `Co-Authored-By`, no Claude attribution** in commits, PRs or issues. No emoji.
 4. **Push and open the PR only when the user explicitly says so** ("push it", "ship it", etc.). Never force-push `main`.
 5. **No em dashes** in anything written for the repo: commits, PRs, issues, docs, UI copy, comments. Use a comma, a period or parentheses.
-6. **Security fixes stay quiet until live.** Neutral issue and PR titles, no description of the hole in public before the fix is deployed.
+6. **Prove every change.** Before calling anything done, show evidence that it works (run against a real database, a preview check, a screenshot) and that it is an improvement worth having (before and after numbers, a measured gain). If a change cannot be shown to be worth it, say so and drop it.
+7. **Security fixes stay quiet until live.** Neutral issue and PR titles, no description of the hole in public before the fix is deployed.
 
 ## design
 

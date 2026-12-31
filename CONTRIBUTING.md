@@ -1,6 +1,8 @@
 # contributing
 
-shujia has real people's reading lists in production, so every change takes the same small loop: issue, branch, pull request, green checks, merge. nothing lands on `main` directly.
+shujia has real people's reading lists in production, so changes take the same small loop: issue, branch, pull request, green checks, merge.
+
+the formats below are defaults that keep the history readable, not a gate. the one thing that is not optional is proof: every change shows that it works and that it is worth having.
 
 ## the loop
 
@@ -46,8 +48,8 @@ types: `feat` `fix` `perf` `refactor` `chore` `docs` `test` `style` `ci`
 
 * **title**: same shape as a commit summary, `fix: covers load again when a stored link goes stale`
 * **description**: written so someone who does not program can follow it. what changed for a person using the site, and why. no file names, function names, library names or code
-* the skeleton is fixed, the template fills it in: a `## notes` header, a `tldr:` line, a few short lines or bullets, `closes #<issue>`, then `## proof`
-* **proof**: a screenshot of the thing working for anything you can see. for everything else, say what you checked and how
+* the template gives the usual shape: a `## notes` header, a `tldr:` line, a few short lines or bullets, `closes #<issue>`, then `## proof`
+* **proof** is the part that matters. show it works (a screenshot for anything you can see, otherwise what you ran and what came back) and show it is an improvement (a before and after number, a failure that no longer happens)
 * lowercase throughout, around 100 to 400 words
 * the changed files match the title. no drive-by edits, no leftover debug output, no reformatting of files the change did not need
 
