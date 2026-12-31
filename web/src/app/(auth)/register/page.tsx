@@ -1,4 +1,6 @@
-﻿import { AuthCard } from "@/components/auth/auth-card";
+﻿import { Suspense } from "react";
+
+import { AuthCard } from "@/components/auth/auth-card";
 import { RegisterForm } from "@/components/auth/register-form";
 
 export const metadata = {
@@ -11,7 +13,9 @@ export default function RegisterPage() {
       title="Register"
       description="Start tracking your reading journey. We'll send a verification email to finish sign-up."
     >
-      <RegisterForm />
+      <Suspense fallback={<div className="h-40 w-full" />}>
+        <RegisterForm />
+      </Suspense>
     </AuthCard>
   );
 }

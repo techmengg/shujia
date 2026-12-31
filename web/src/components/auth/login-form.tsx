@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useState, useTransition } from "react";
 
+import { googleErrorMessage } from "./google-error";
+
 type FieldErrors = Partial<Record<string, string[]>>;
 
 export function LoginForm() {
@@ -26,7 +28,9 @@ export function LoginForm() {
   const [useRecoveryCode, setUseRecoveryCode] = useState(false);
   const [recoveryCode, setRecoveryCode] = useState("");
 
-  const [formError, setFormError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(
+    googleErrorMessage(searchParams.get("error")),
+  );
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [isPending, startTransition] = useTransition();
 
