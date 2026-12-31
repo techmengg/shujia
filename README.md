@@ -152,10 +152,10 @@ bug reports, feature ideas, and PRs welcome.
 
 * **bug or feature**: [open an issue](https://github.com/techmengg/shujia/issues)
 * **security**: see [SECURITY.md](./SECURITY.md) — please don't open public issues for vulnerabilities
-* **code**: small fixes and tightenings can go straight to a PR. for larger changes, open an issue first so we can scope it.
+* **code**: read [CONTRIBUTING.md](./CONTRIBUTING.md) first. every pull request starts from an issue; small fixes can go straight to one, larger changes get scoped in the issue before any code.
 * **roadmap**: lives at [`/roadmap`](https://shujia.dev/roadmap) on the site — that's the canonical source for what's shipped, in-progress, and planned.
 
-before opening a PR: run `pnpm lint` and `pnpm typecheck` from `web/` and make sure both pass. there's no automated test suite (yet), so manual smoke-test the flows your change touches.
+before opening a PR: run the three checks listed in the contributing guide from `web/` and make sure they pass. there's no automated test suite (yet), so manual smoke-test the flows your change touches.
 
 shujia is licensed under **AGPL-3.0**. that means you're free to fork, modify, and self-host, but any modifications you run as a public service must also be made available under the same license. see [LICENSE](./LICENSE) for the full text.
 
