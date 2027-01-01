@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { Review } from "@prisma/client";
 
 import { getCurrentUser } from "@/lib/auth/session";
+import { getReviewStats, REVIEW_STATS_TAG } from "@/lib/manga/review-stats";
 import { prisma } from "@/lib/prisma";
 
 // GET serves the reviews feed for a single series and must reflect writes
@@ -142,6 +143,16 @@ export async function GET(request: Request) {
         ? Math.max(parsedOffset, 0)
         : 0;
 
+    // Most series have no reviews yet. The shared cached stats already know
+    // that, so those requests are answered without touching the database.
+    const stats = await getReviewStats(provider, mangaId).catch(() => null);
+    if (stats?.count === 0) {
+      return NextResponse.json(
+        { data: [], total: 0, limit: take, offset: skip },
+        { headers: NO_STORE_HEADERS },
+      );
+    }
+
     const [reviews, total] = await Promise.all([
       prisma.review.findMany({
         where: { provider, mangaId },
@@ -248,6 +259,7 @@ export async function POST(request: Request) {
     // edited review surfaces sitewide on the next render instead of
     // waiting up to 60s for natural revalidation.
     revalidateTag("sidebar-recent-reviews");
+    revalidateTag(REVIEW_STATS_TAG);
 
     return NextResponse.json(
       { data: serialize(review, user.id) },
@@ -303,6 +315,7 @@ export async function DELETE(request: Request) {
     ]);
 
     revalidateTag("sidebar-recent-reviews");
+    revalidateTag(REVIEW_STATS_TAG);
 
     return NextResponse.json(
       { data: { removed: result.count } },
