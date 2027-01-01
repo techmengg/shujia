@@ -49,13 +49,17 @@ pnpm exec prisma migrate dev --name <n>  # new migration
 - Build command on Vercel: `pnpm exec prisma generate && pnpm exec prisma migrate deploy && pnpm exec next build`
 - Install command on Vercel: `pnpm install --frozen-lockfile` — commit `pnpm-lock.yaml`, never `package-lock.json`
 
-## commits & CI/CD
+## workflow (issues, commits, PRs)
 
-When the user asks for a commit:
+**Read `CONTRIBUTING.md` before the first commit of a session and follow it exactly.** It is the single source for issue, branch, commit and PR format. The formats are defaults, not a gate; proof is the hard requirement. On top of it, for agents:
 
-1. **Check CI/CD first** — run `pnpm lint` and `pnpm typecheck` from `web/`. If either fails, stop and fix before committing. Also scan `vercel.json` / build command if config changed.
-2. **Commit** — stage only the relevant files (not `-A`). Write a concise message focused on *why*. **Do NOT add `Co-Authored-By: Claude` or any Claude attribution.** No emoji unless asked.
-3. **Push** — only push when the user explicitly says so ("push it", "ship it", etc.). Never push on your own. Never force-push to `main`.
+1. **Issue, then branch.** Every piece of work has a GitHub issue (create one from the template shape if none exists) and lives on a branch `<issue-number>-<slug>` cut from fresh `origin/main`. Never commit to `main`.
+2. **Checks before every commit**, from `web/`: `pnpm exec eslint src`, `pnpm typecheck`, and `pnpm exec next build` when anything beyond docs changed. If one fails, stop and fix. Scan `vercel.json` and `scripts/build.sh` if config changed.
+3. **Commit as work lands**, atomically, staging only the relevant files (not `-A`). **No `Co-Authored-By`, no Claude attribution** in commits, PRs or issues. No emoji.
+4. **Push and open the PR only when the user explicitly says so** ("push it", "ship it", etc.). Never force-push `main`.
+5. **No em dashes** in anything written for the repo: commits, PRs, issues, docs, UI copy, comments. Use a comma, a period or parentheses.
+6. **Prove every change.** Before calling anything done, show evidence that it works (run against a real database, a preview check, a screenshot) and that it is an improvement worth having (before and after numbers, a measured gain). If a change cannot be shown to be worth it, say so and drop it.
+7. **Security fixes stay quiet until live.** Neutral issue and PR titles, no description of the hole in public before the fix is deployed.
 
 ## design
 
