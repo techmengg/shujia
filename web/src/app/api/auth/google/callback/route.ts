@@ -243,17 +243,22 @@ export async function GET(request: Request) {
 
     const normalizedEmail = profile.email.toLowerCase();
 
-    let user = await prisma.user.findUnique({
-      where: { email: normalizedEmail },
-    });
+    // Match on the linked Google identity first, so an account whose email
+    // was changed on shujia still signs in. Email is the fallback that links
+    // an existing password account the first time it uses Google.
+    let user =
+      (await prisma.user.findUnique({ where: { googleId } })) ??
+      (await prisma.user.findUnique({ where: { email: normalizedEmail } }));
 
     if (user) {
+      // Only fill in a name or picture the account does not have yet. What
+      // someone set on their shujia profile wins over what Google reports.
       user = await prisma.user.update({
         where: { id: user.id },
         data: {
           googleId,
-          avatarUrl: profile.picture ?? user.avatarUrl,
-          name: profile.name?.slice(0, 100) ?? user.name,
+          avatarUrl: user.avatarUrl ?? profile.picture ?? null,
+          name: user.name ?? profile.name?.slice(0, 100) ?? null,
         },
       });
     }
