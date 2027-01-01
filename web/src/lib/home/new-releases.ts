@@ -2,7 +2,10 @@ import { unstable_cache } from "next/cache";
 
 import { resolveTitleToMu } from "@/lib/manga/title-resolver";
 import type { MangaSummary } from "@/lib/manga/types";
-import { getMangaBakaNewReleases } from "@/lib/mangabaka/client";
+import {
+  getMangaBakaNewReleases,
+  type MangaBakaSeries,
+} from "@/lib/mangabaka/client";
 
 /**
  * Home "New releases" rail. MangaBaka exposes the publication-date filter
@@ -22,6 +25,14 @@ const TARGET_LIMIT = 12;
 
 async function fetchNewReleases(): Promise<MangaSummary[]> {
   const baka = await getMangaBakaNewReleases().catch(() => []);
+  return resolveBakaToMu(baka, TARGET_LIMIT);
+}
+
+/** Maps MangaBaka series onto MangaUpdates summaries, keeping their order. */
+export async function resolveBakaToMu(
+  baka: MangaBakaSeries[],
+  limit: number,
+): Promise<MangaSummary[]> {
   if (!baka.length) return [];
 
   // Resolve each MB title to a MU summary in parallel. searchSeries is
@@ -43,13 +54,20 @@ async function fetchNewReleases(): Promise<MangaSummary[]> {
   for (let i = 0; i < resolved.length; i++) {
     const summary = resolved[i];
     if (!summary?.id || seen.has(summary.id)) continue;
+    // A loose title match can land on an unrelated older series with a
+    // similar name ("Shadow Slave" matching a 1991 "Shadow"). When both
+    // sides know the start year, they have to agree within a year.
+    const bakaYear = baka[i]?.year;
+    if (bakaYear && summary.year && Math.abs(summary.year - bakaYear) > 1) {
+      continue;
+    }
     // Carry the MangaBaka cover through — it's higher-quality than MU's
     // and was the entry point for ranking. Falls back to MU's cover if MB
     // didn't have one for this entry.
     const mbCover = baka[i]?.coverUrl;
     seen.add(summary.id);
     out.push(mbCover ? { ...summary, coverImage: mbCover } : summary);
-    if (out.length >= TARGET_LIMIT) break;
+    if (out.length >= limit) break;
   }
   return out;
 }
@@ -59,7 +77,7 @@ const cachedNewReleases = unstable_cache(
   // v6 — bumped alongside the MB client v6 (English-title filter + wider
   // candidate pool). Cards now link to `/manga/<MU-id>` again, drawing
   // titles from MB's English secondary_titles.
-  ["home-new-releases-v7"],
+  ["home-new-releases-v8"],
   { revalidate: 30 * 60, tags: ["home-new-releases"] },
 );
 

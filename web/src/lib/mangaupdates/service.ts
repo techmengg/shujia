@@ -236,22 +236,36 @@ export async function getTrendingByLanguage(
 }
 
 /**
- * Combined trending across all comic types, ordered by MU's `week_pos`
- * — their internal weekly-readership ranking computed from page views and
- * active reading-list activity on mangaupdates.com. This is "what people
- * are actually reading this week" from an external data source, not from
- * shujia's own tracking signal.
+ * Trending across all comic types: MU's `week_pos` (their weekly readership
+ * ranking, from page views and reading-list activity on mangaupdates.com),
+ * kept to series that started this year or last.
+ *
+ * Unfiltered, that ranking is topped by the same long-running series every
+ * week, which is "most popular", not "trending". Most tracked already
+ * covers those.
  */
 export async function getTrending(
   limit = DEFAULT_LIMIT,
 ): Promise<MangaSummary[]> {
-  const results = await fetchSeriesSearch({
-    type: COMIC_TYPES,
-    orderby: "week_pos",
-    exclude_genre: ADULT_EXCLUDE_GENRES,
-    perpage: limit,
-  });
-  return results.filter((summary) => !isAdultSummary(summary));
+  const minYear = new Date().getFullYear() - 1;
+  const out: MangaSummary[] = [];
+  // ponytail: up to three pages, one after another to stay polite to MU. 300
+  // deep holds about 60 recent series; read deeper if the rail comes up short.
+  for (let page = 1; page <= 3 && out.length < limit; page++) {
+    const results = await fetchSeriesSearch({
+      type: COMIC_TYPES,
+      orderby: "week_pos",
+      exclude_genre: ADULT_EXCLUDE_GENRES,
+      perpage: 100,
+      page,
+    });
+    out.push(
+      ...results.filter(
+        (summary) => !isAdultSummary(summary) && (summary.year ?? 0) >= minYear,
+      ),
+    );
+  }
+  return out.slice(0, limit);
 }
 
 export async function getPopularNewTitles(

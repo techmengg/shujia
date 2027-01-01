@@ -216,7 +216,7 @@ export default async function Home() {
         <section className="mt-6 sm:mt-8">
           <RailHeader
             label="Trending"
-            note="most-discussed this week on r/manga + r/manhwa"
+            note="popular series from the last 12 months"
             seeAllHref="/explore"
           />
           <MangaCarousel
