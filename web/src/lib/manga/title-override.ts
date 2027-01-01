@@ -1,3 +1,5 @@
+import { unstable_cache } from "next/cache";
+
 import { prisma } from "@/lib/prisma";
 import type { Provider } from "./types";
 
@@ -8,15 +10,25 @@ import type { Provider } from "./types";
  * Viewpoint"). Read-side only: the override is applied at the highest-
  * value surfaces — manga detail page and reading-list serialization.
  *
- * Cached in-process per request edge node for 60s to avoid hammering
- * the DB on hot pages. Cache is per-instance — the override propagates
- * on next refresh, not instantly across all serverless instances.
+ * The whole table is read once and cached for ten minutes. It is a handful
+ * of admin-set rows, so one shared read is cheaper than a lookup per page
+ * view, and a failed read falls back to the provider's own title.
  */
 
-const CACHE_TTL_MS = 60_000;
-
-type CacheEntry = { value: string | null; expiresAt: number };
-const cache = new Map<string, CacheEntry>();
+// ponytail: full-table read. Go back to per-series lookups if this ever
+// grows past a few thousand rows.
+const getAllOverrides = unstable_cache(
+  async (): Promise<Record<string, string>> => {
+    const rows = await prisma.mangaTitleOverride.findMany({
+      select: { provider: true, mangaId: true, title: true },
+    });
+    return Object.fromEntries(
+      rows.map((row) => [`${row.provider}:${row.mangaId}`, row.title]),
+    );
+  },
+  ["manga-title-overrides"],
+  { revalidate: 600 },
+);
 
 function key(provider: Provider, mangaId: string): string {
   return `${provider}:${mangaId}`;
@@ -26,17 +38,8 @@ export async function getTitleOverride(
   provider: Provider,
   mangaId: string,
 ): Promise<string | null> {
-  const k = key(provider, mangaId);
-  const cached = cache.get(k);
-  if (cached && cached.expiresAt > Date.now()) return cached.value;
-
-  const row = await prisma.mangaTitleOverride.findUnique({
-    where: { provider_mangaId: { provider, mangaId } },
-    select: { title: true },
-  });
-  const value = row?.title ?? null;
-  cache.set(k, { value, expiresAt: Date.now() + CACHE_TTL_MS });
-  return value;
+  const all = await getAllOverrides().catch(() => ({}) as Record<string, string>);
+  return all[key(provider, mangaId)] ?? null;
 }
 
 /** Batch lookup. Returns a Map keyed by `${provider}:${mangaId}` -> title. */
@@ -46,20 +49,11 @@ export async function getTitleOverrides(
   const result = new Map<string, string>();
   if (!refs.length) return result;
 
-  const dedup = new Map<string, { provider: Provider; mangaId: string }>();
-  for (const r of refs) dedup.set(key(r.provider, r.mangaId), r);
-
-  const rows = await prisma.mangaTitleOverride.findMany({
-    where: {
-      OR: Array.from(dedup.values()).map((r) => ({
-        provider: r.provider,
-        mangaId: r.mangaId,
-      })),
-    },
-    select: { provider: true, mangaId: true, title: true },
-  });
-  for (const row of rows) {
-    result.set(key(row.provider as Provider, row.mangaId), row.title);
+  const all = await getAllOverrides().catch(() => ({}) as Record<string, string>);
+  for (const ref of refs) {
+    const k = key(ref.provider, ref.mangaId);
+    const title = all[k];
+    if (title !== undefined) result.set(k, title);
   }
   return result;
 }
