@@ -35,6 +35,7 @@ export default async function ProfileByUsernamePage({ params }: ProfilePageProps
       favoriteMangaIds: true,
       timezone: true,
       createdAt: true,
+      _count: { select: { followers: true, following: true } },
       readingListEntries: {
         orderBy: { updatedAt: "desc" },
       },
@@ -59,11 +60,11 @@ export default async function ProfileByUsernamePage({ params }: ProfilePageProps
 
   const isOwner = viewer?.id === dbUser.id;
 
-  const [followerCount, followingCount, viewerFollow] = await Promise.all([
-    prisma.follow.count({ where: { followingId: dbUser.id } }),
-    prisma.follow.count({ where: { followerId: dbUser.id } }),
+  const followerCount = dbUser._count.followers;
+  const followingCount = dbUser._count.following;
+  const viewerFollow =
     viewer && !isOwner
-      ? prisma.follow
+      ? await prisma.follow
           .findUnique({
             where: {
               followerId_followingId: {
@@ -74,8 +75,7 @@ export default async function ProfileByUsernamePage({ params }: ProfilePageProps
             select: { id: true },
           })
           .catch(() => null)
-      : Promise.resolve(null),
-  ]);
+      : null;
   const viewerIsFollowing = Boolean(viewerFollow);
 
   function toProxyCoverUrl(_mangaId: string, url?: string | null): string | undefined {

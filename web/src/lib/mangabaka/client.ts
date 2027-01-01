@@ -10,7 +10,9 @@
 import { unstable_cache } from "next/cache";
 
 
-const API_BASE = "https://api.mangabaka.dev";
+// The old api.mangabaka.dev host was retired and answers every request with
+// an error. Cover images are still served from the .dev image hosts.
+const API_BASE = "https://api.mangabaka.org";
 
 export interface MangaBakaSeries {
   id: number;
@@ -221,11 +223,13 @@ function collectAltTitles(s: SearchResponseSeries): string[] {
 interface NewReleasesOptions {
   monthsBack: number;
   limit: number;
+  sortBy?: "published_start_date_desc" | "popularity_asc";
 }
 
 async function fetchNewReleases({
   monthsBack,
   limit,
+  sortBy = "published_start_date_desc",
 }: NewReleasesOptions): Promise<MangaBakaSeries[]> {
   const cutoff = new Date();
   cutoff.setMonth(cutoff.getMonth() - monthsBack);
@@ -236,7 +240,7 @@ async function fetchNewReleases({
   // Match MangaBaka's own "New releases" page — sorted by publication start
   // date descending so the freshest series surface first (Upcoming/Releasing
   // 2026 entries with low chapter counts), exactly what users expect.
-  params.set("sort_by", "published_start_date_desc");
+  params.set("sort_by", sortBy);
   // SFW — skip erotica + pornographic.
   params.append("content_rating", "safe");
   params.append("content_rating", "suggestive");
@@ -326,10 +330,20 @@ const cachedMangaBakaNewReleases = unstable_cache(
   // hint-word signals, romaji honorific penalty) and dropping entries that
   // have no English title at all so the rail no longer surfaces "Yamenaide,
   // Chayama-kun" / "Saseba naru" / "Gyakusatsu Kigen" placeholders.
-  ["mangabaka-new-releases-12m-v6"],
+  // v7: moved to the api.mangabaka.org host, drop the empty results cached
+  // while the old host was failing.
+  ["mangabaka-new-releases-12m-v7"],
   { revalidate: 30 * 60, tags: ["mangabaka-new-releases"] },
 );
 
 // The shared cache serves the last value and refreshes it in the background
 // once it is 30 minutes old, on one clock for every server instance.
 export const getMangaBakaNewReleases = cachedMangaBakaNewReleases;
+
+// Most popular series that started in the last 12 months, by MangaBaka's
+// cross-site popularity rank. Feeds the home trending rail.
+export const getMangaBakaPopularNew = unstable_cache(
+  () => fetchNewReleases({ monthsBack: 12, limit: 60, sortBy: "popularity_asc" }),
+  ["mangabaka-popular-new-12m-v1"],
+  { revalidate: 30 * 60, tags: ["mangabaka-popular-new"] },
+);

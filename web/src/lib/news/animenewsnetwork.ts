@@ -84,6 +84,9 @@ async function fetchNews(): Promise<NewsHeadline[]> {
     let match: RegExpExecArray | null;
     while ((match = itemRegex.exec(text)) !== null && items.length < MAX_ITEMS) {
       const block = match[1];
+      // The feed covers anime, games, music and more. Each story carries
+      // category tags, so keep only the ones filed under manga.
+      if (!/<category>\s*Manga\s*<\/category>/i.test(block)) continue;
       const titleMatch = block.match(/<title>([\s\S]*?)<\/title>/);
       const linkMatch = block.match(/<link>([\s\S]*?)<\/link>/);
       const dateMatch = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/);
@@ -130,7 +133,7 @@ async function fetchNews(): Promise<NewsHeadline[]> {
   }
 }
 
-export const getComicsNews = unstable_cache(fetchNews, ["ann-rss-news-v2"], {
+export const getComicsNews = unstable_cache(fetchNews, ["ann-rss-news-v3"], {
   revalidate: 3600,
   tags: ["ann-rss-news"],
 });
